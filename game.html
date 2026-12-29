@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Skyward Ember Parkour</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body data-theme="bastion">
+  <div class="app-shell">
+    <!-- HEADER HUD -->
+    <header class="hud-bar" aria-label="Thông tin trò chơi">
+      <div class="hud-brand">
+        <span class="brand-gem" aria-hidden="true"></span>
+        <div class="brand-text">
+          <h1>Skyward Ember Parkour</h1>
+          <span id="mapSubtitle" class="map-subtitle">1/3 · High Wall Bastion</span>
+        </div>
+      </div>
+
+      <div class="hud-stats">
+        <div class="stat-pill">
+          <span class="stat-label">ĐIỂM</span>
+          <strong id="scoreVal" class="stat-value">0</strong>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">KỶ LỤC</span>
+          <strong id="bestVal" class="stat-value gold">0</strong>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">ẤN TÍCH</span>
+          <strong id="relicVal" class="stat-value cyan">0/2</strong>
+        </div>
+        <div class="stat-pill hp-pill" title="Sinh mệnh & Khiên">
+          <span class="stat-label">HP</span>
+          <div id="hpBar" class="hp-icons" aria-label="Máu còn lại"></div>
+        </div>
+        <div class="stat-pill pulse-pill">
+          <div class="pulse-top">
+            <span class="stat-label">SPACE PULSE</span>
+            <span id="pulseText" class="pulse-state ready">SẴN SÀNG</span>
+          </div>
+          <div class="pulse-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+            <div id="pulseFill" class="pulse-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-controls">
+        <div class="map-switcher" role="group" aria-label="Chọn màn chơi">
+          <button type="button" class="px-btn map-btn active" data-map="0" title="Map 1: High Wall Bastion">1</button>
+          <button type="button" class="px-btn map-btn" data-map="1" title="Map 2: Caldera Eruption Run">2</button>
+          <button type="button" class="px-btn map-btn" data-map="2" title="Map 3: Astral Return Gate">3</button>
+        </div>
+        <button id="toggleTouchBtn" type="button" class="px-btn action-btn" title="Bật/tắt phím cảm ứng">Phím ảo</button>
+        <button id="pauseBtn" type="button" class="px-btn action-btn" title="Tạm dừng (P)">Tạm dừng</button>
+        <button id="restartBtn" type="button" class="px-btn action-btn" title="Chơi lại màn (R)">Chơi lại</button>
+      </div>
+    </header>
+
+    <!-- SÂN CHƠI CHÍNH -->
+    <main class="stage-wrap">
+      <div class="canvas-frame">
+        <canvas id="gameCanvas" width="640" height="384" aria-label="Khu vực chơi game Skyward Ember Parkour"></canvas>
+
+        <!-- Thanh thông tin nhỏ góc màn khi xem trước map khóa -->
+        <div id="previewBanner" class="preview-banner hidden" aria-live="polite">
+          <span id="previewBannerText">Chế độ xem trước Map 2</span>
+          <button id="exitPreviewBtn" type="button" class="px-btn tiny-btn">Về màn chơi</button>
+        </div>
+
+        <!-- Overlay Bắt đầu -->
+        <section id="startOverlay" class="overlay-screen" role="dialog" aria-labelledby="startTitle">
+          <div class="panel-card">
+            <div class="panel-eyebrow">PIXEL PARKOUR 2D · 3 CHẶNG</div>
+            <h2 id="startTitle" class="panel-title">Skyward Ember Parkour</h2>
+            <p class="panel-desc">
+              Vượt tường thành trên mây, né dòng dung nham đang phun trào và bước qua
+              <strong>Cổng Trở Về</strong> ở cuối hành trình.
+            </p>
+
+            <div class="legend-grid">
+              <div class="legend-item">
+                <span class="key-badge">← ↑ → ↓</span>
+                <span>Di chuyển 4 hướng (hỗ trợ WASD)</span>
+              </div>
+              <div class="legend-item">
+                <span class="key-badge accent">SPACE</span>
+                <span>Kích hoạt vòng sáng nhặt vật phẩm</span>
+              </div>
+              <div class="legend-item">
+                <span class="key-badge shield-badge">SHIFT / X</span>
+                <span>Bật khiên Bảo vệ chặn sát thương</span>
+              </div>
+              <div class="legend-item">
+                <span class="key-badge">ẤN TÍCH</span>
+                <span>Thu thập đủ để mở cổng qua màn</span>
+              </div>
+              <div class="legend-item">
+                <span class="key-badge">P / R</span>
+                <span>Tạm dừng hoặc chơi lại nhanh</span>
+              </div>
+            </div>
+
+            <div class="record-strip">
+              <div>
+                <span class="mini-label">Tổng kỷ lục</span>
+                <strong id="startBestScore">0</strong>
+              </div>
+              <div>
+                <span class="mini-label">Vật phẩm đã nhặt</span>
+                <strong id="startTotalItems">0</strong>
+              </div>
+              <div>
+                <span class="mini-label">Thời gian nhanh nhất</span>
+                <strong id="startBestTime">--</strong>
+              </div>
+            </div>
+
+            <div class="panel-actions">
+              <button id="startPlayBtn" type="button" class="px-btn primary-btn">Bắt đầu hành trình</button>
+              <button id="startContinueBtn" type="button" class="px-btn secondary-btn hidden">Chơi màn mới nhất</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Overlay Tạm dừng -->
+        <section id="pauseOverlay" class="overlay-screen hidden" role="dialog" aria-labelledby="pauseTitle">
+          <div class="panel-card compact">
+            <div class="panel-eyebrow">TẠM DỪNG</div>
+            <h2 id="pauseTitle" class="panel-title">Nghỉ chân chút nào</h2>
+            <p class="panel-desc" id="pauseMapInfo">Map 1/3 · High Wall Bastion</p>
+            <div class="panel-actions">
+              <button id="resumeBtn" type="button" class="px-btn primary-btn">Tiếp tục</button>
+              <button id="pauseRestartBtn" type="button" class="px-btn secondary-btn">Chơi lại màn</button>
+              <button id="pauseMenuBtn" type="button" class="px-btn ghost-btn">Về màn hình chính</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Overlay Hoàn thành màn -->
+        <section id="clearOverlay" class="overlay-screen hidden" role="dialog" aria-labelledby="clearTitle">
+          <div class="panel-card compact">
+            <div class="panel-eyebrow success">QUA MÀN THÀNH CÔNG</div>
+            <h2 id="clearTitle" class="panel-title">High Wall Bastion</h2>
+            <div class="record-strip">
+              <div>
+                <span class="mini-label">Điểm màn này</span>
+                <strong id="clearMapScore">0</strong>
+              </div>
+              <div>
+                <span class="mini-label">Thời gian</span>
+                <strong id="clearTime">0.0s</strong>
+              </div>
+              <div>
+                <span class="mini-label">Kỷ lục map</span>
+                <strong id="clearBestMap">0</strong>
+              </div>
+            </div>
+            <p id="clearNote" class="panel-note">Chặng tiếp theo đã mở khóa!</p>
+            <div class="panel-actions">
+              <button id="nextMapBtn" type="button" class="px-btn primary-btn">Qua màn tiếp theo</button>
+              <button id="replayMapBtn" type="button" class="px-btn secondary-btn">Chơi lại cải thiện điểm</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Overlay Thua cuộc -->
+        <section id="gameOverOverlay" class="overlay-screen hidden" role="dialog" aria-labelledby="gameOverTitle">
+          <div class="panel-card compact">
+            <div class="panel-eyebrow danger">HẾT SINH MỆNH</div>
+            <h2 id="gameOverTitle" class="panel-title">Thử lại nhé!</h2>
+            <p class="panel-desc" id="gameOverReason">Ngọn lửa vẫn chưa tắt — chỉnh lại nhịp bước rồi vượt qua thôi.</p>
+            <div class="record-strip">
+              <div>
+                <span class="mini-label">Tổng điểm</span>
+                <strong id="overScore">0</strong>
+              </div>
+              <div>
+                <span class="mini-label">Kỷ lục</span>
+                <strong id="overBest">0</strong>
+              </div>
+              <div>
+                <span class="mini-label">Đã nhặt</span>
+                <strong id="overItems">0</strong>
+              </div>
+            </div>
+            <div class="panel-actions">
+              <button id="retryBtn" type="button" class="px-btn primary-btn">Chơi lại màn này</button>
+              <button id="overMenuBtn" type="button" class="px-btn secondary-btn">Về màn hình chính</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Overlay Chiến thắng -->
+        <section id="victoryOverlay" class="overlay-screen hidden" role="dialog" aria-labelledby="victoryTitle">
+          <div class="panel-card">
+            <div class="panel-eyebrow gold">HOÀN THÀNH CẢ 3 CHẶNG</div>
+            <h2 id="victoryTitle" class="panel-title">Vượt qua Cổng Trở Về!</h2>
+            <p class="panel-desc">
+              Bạn đã băng qua bức tường trên mây, hồ dung nham phun trào và mở thành công Astral Return Gate.
+            </p>
+            <div class="record-strip">
+              <div>
+                <span class="mini-label">Tổng điểm</span>
+                <strong id="vicScore">0</strong>
+              </div>
+              <div>
+                <span class="mini-label">Kỷ lục cao nhất</span>
+                <strong id="vicBest">0</strong>
+              </div>
+              <div>
+                <span class="mini-label">Tổng thời gian</span>
+                <strong id="vicTime">0.0s</strong>
+              </div>
+              <div>
+                <span class="mini-label">Vật phẩm nhặt</span>
+                <strong id="vicItems">0</strong>
+              </div>
+            </div>
+            <div id="vicMapSummary" class="map-summary-list"></div>
+            <div class="panel-actions">
+              <button id="playAgainBtn" type="button" class="px-btn primary-btn">Chơi lại từ Map 1</button>
+              <button id="vicMenuBtn" type="button" class="px-btn secondary-btn">Chọn màn chơi</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Điều khiển cảm ứng: mặc định hiện trên cảm ứng/màn nhỏ, có thể bật/tắt bằng nút "Phím ảo" -->
+      <div id="touchControls" class="touch-controls" aria-label="Điều khiển cảm ứng">
+        <div class="dpad" role="group" aria-label="Di chuyển 4 hướng">
+          <button type="button" class="dpad-btn up" data-dir="ArrowUp" aria-label="Lên">↑</button>
+          <button type="button" class="dpad-btn left" data-dir="ArrowLeft" aria-label="Trái">←</button>
+          <button type="button" class="dpad-btn down" data-dir="ArrowDown" aria-label="Xuống">↓</button>
+          <button type="button" class="dpad-btn right" data-dir="ArrowRight" aria-label="Phải">→</button>
+        </div>
+
+        <div class="touch-actions" role="group" aria-label="Kỹ năng cảm ứng">
+          <button id="touchPulseBtn" type="button" class="touch-space-btn" data-action="Space" aria-label="Nhặt vật phẩm bằng vòng sáng (Space)">
+            <span class="touch-pulse-ring" aria-hidden="true"></span>
+            <span class="touch-btn-label">NHẶT</span>
+            <small id="touchPulseSub">SPACE</small>
+          </button>
+
+          <button id="touchShieldBtn" type="button" class="touch-shield-btn" data-action="Shield" aria-label="Bật khiên Bảo vệ (Shift hoặc X)">
+            <span class="touch-cd-ring" aria-hidden="true"></span>
+            <svg class="shield-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm0 2.18l6 2.25v4.66c0 4.02-2.55 7.77-6 8.83-3.45-1.06-6-4.81-6-8.83V6.43l6-2.25z" />
+              <path d="M12 6.2l-3.8 1.43v3.35c0 2.58 1.6 5.01 3.8 5.79 2.2-.78 3.8-3.21 3.8-5.79V7.63L12 6.2z" opacity="0.65" />
+            </svg>
+            <span class="touch-btn-label">BẢO VỆ</span>
+            <small id="touchShieldSub">SHIFT</small>
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Dòng gợi ý gọn dưới sân chơi -->
+    <footer class="hint-strip">
+      <span>Di chuyển: <strong>4 phím mũi tên</strong> (hoặc WASD)</span>
+      <span class="dot">·</span>
+      <span>Nhặt: <strong>SPACE</strong></span>
+      <span class="dot">·</span>
+      <span>Bảo vệ: <strong>SHIFT / X</strong></span>
+      <span class="dot">·</span>
+      <span id="timerLabel">Thời gian: <strong>0.0s</strong></span>
+    </footer>
+  </div>
+
+  <script src="./game.js"></script>
+</body>
+</html>
